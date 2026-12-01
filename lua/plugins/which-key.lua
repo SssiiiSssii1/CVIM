@@ -1,7 +1,9 @@
 return {
   {
     "folke/which-key.nvim",
-    event = "VeryLazy",
+    -- Load at VimEnter instead of VeryLazy so leader hints are available as
+    -- soon as the UI is ready. The plugin is small and has no extra deps.
+    event = "VimEnter",
     opts = {
       delay = 300,
       preset = "modern",

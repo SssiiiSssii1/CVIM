@@ -7,6 +7,7 @@ return {
       "saghen/blink.cmp",
     },
     config = function()
+      local servers = require("config.lsp")
       local capabilities = require("blink.cmp").get_lsp_capabilities()
 
       vim.lsp.config("*", {
@@ -70,12 +71,9 @@ return {
         })
       end
 
-      vim.lsp.enable({
-        "lua_ls",
-        "ts_ls",
-        "gopls",
-        "rust_analyzer",
-      })
+      -- Enable every server from the shared list. mason-lspconfig.nvim also
+      -- enables any additional server installed through Mason (:LspInstall).
+      vim.lsp.enable(servers.names())
 
       vim.api.nvim_create_autocmd("LspAttach", {
         callback = function(args)
@@ -94,6 +92,21 @@ return {
         end,
       })
     end,
+  },
+  {
+    "mason-org/mason-lspconfig.nvim",
+    version = "2.*",
+    event = { "BufReadPre", "BufNewFile" },
+    dependencies = {
+      "neovim/nvim-lspconfig",
+      "mason-org/mason.nvim",
+    },
+    opts = {
+      -- One list drives both installation and enablement. automatic_enable
+      -- also enables anything installed later with :LspInstall.
+      ensure_installed = require("config.lsp").mason_install_names(),
+      automatic_enable = true,
+    },
   },
   {
     "mason-org/mason.nvim",

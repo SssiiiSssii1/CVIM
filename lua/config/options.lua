@@ -6,6 +6,9 @@ vim.opt.relativenumber = true
 vim.opt.cursorline = true
 vim.opt.signcolumn = "yes"
 
+-- Show diagnostic messages on the line as well as in the gutter.
+vim.diagnostic.config({ virtual_text = true })
+
 vim.opt.scrolloff = 8
 vim.opt.sidescrolloff = 8
 

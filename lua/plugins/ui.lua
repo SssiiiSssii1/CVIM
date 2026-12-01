@@ -125,6 +125,34 @@ return {
     config = function(_, opts)
       require("snacks").setup(opts)
 
+      -- Snacks normally enters terminal mode on BufEnter, but other plugins
+      -- (explorer, picker, statusline refresh) can also trigger buffer changes
+      -- and leave a freshly opened terminal in Normal mode, where every
+      -- keystroke is interpreted as a Vim command instead of reaching the
+      -- shell. Re-assert terminal mode for interactive terminals only:
+      -- command terminals such as :CPRun keep Normal mode for reading output.
+      vim.api.nvim_create_autocmd("BufEnter", {
+        group = vim.api.nvim_create_augroup("snacks_terminal_insert", { clear = true }),
+        callback = function(args)
+          if vim.bo[args.buf].buftype ~= "terminal" then
+            return
+          end
+          local term = vim.b[args.buf].snacks_terminal
+          if not term or term.cmd ~= nil then
+            return
+          end
+          vim.schedule(function()
+            if
+              vim.api.nvim_get_current_buf() == args.buf
+              and vim.api.nvim_buf_is_valid(args.buf)
+              and vim.fn.mode() == "n"
+            then
+              vim.cmd.startinsert()
+            end
+          end)
+        end,
+      })
+
       -- Snacks Explorer is a picker, so it uses the SnacksPicker* groups.
       -- Cyberdream's transparent mode removes every float background, which
       -- leaves Explorer text sitting directly on the terminal background.

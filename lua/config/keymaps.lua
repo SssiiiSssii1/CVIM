@@ -10,6 +10,7 @@ M.groups = {
   ["<leader>h"] = "Hunks",
   ["<leader>c"] = "Code",
   ["<leader>r"] = "Refactor / Run",
+  ["<leader>x"] = "Trouble",
 }
 
 local function snacks()
@@ -123,18 +124,146 @@ map({ "n", "i", "s" }, "<C-s>", "<cmd>write<cr>", { desc = "Save file" })
 map("n", "<leader>q", "<cmd>quit<cr>", { desc = "Close window" })
 map("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
 
+-- Pressing leader twice now opens the key map instead of doing nothing.
+-- which-key is lazy, so load it on demand before calling its public API.
+map("n", "<leader><leader>", function()
+  require("lazy").load({ plugins = "which-key.nvim" })
+  -- Use the plugin's command: it completes which-key's deferred setup before
+  -- opening the popup, avoiding a race when pressed immediately at startup.
+  vim.cmd("WhichKey")
+end, { desc = "Show keybindings (which-key)" })
+
 map("n", "<M-w>", "<cmd>close<cr>", { desc = "Close window" })
 map("t", "<M-w>", function()
   vim.cmd.stopinsert()
   vim.cmd.close()
 end, { desc = "Close terminal window" })
 
-map("n", "<C-/>", function()
+-- Snacks terminals open in terminal (insert) mode, so the toggle has to be
+-- available there too; a normal-only mapping would be swallowed by the shell.
+map({ "n", "t" }, "<C-/>", function()
   terminal(project_root())
 end, { desc = "Toggle terminal at project root" })
-map("n", "<C-_>", function()
+map({ "n", "t" }, "<C-_>", function()
   terminal(project_root())
 end, { desc = "Toggle terminal at project root (alternate key)" })
+
+-- Terminal <C-c> should still interrupt the foreground job, but the screen is
+-- cleared only after the shell has taken the terminal back (i.e. the prompt is
+-- ready). /proc/<pid>/stat gives both the shell's process group and the
+-- terminal's foreground group, so we can wait for them to match instead of
+-- guessing with a fixed sleep. Nothing here closes the terminal or kills its
+-- shell job.
+local clear_timers = {}
+
+local shells = {
+  bash = true, zsh = true, fish = true, sh = true, dash = true, ksh = true,
+  mksh = true, csh = true, tcsh = true, nu = true, elvish = true,
+}
+
+local function terminal_info(pid)
+  local file = io.open(("/proc/%d/stat"):format(pid), "r")
+  if not file then
+    return
+  end
+  local stat = file:read("*l")
+  file:close()
+  if not stat then
+    return
+  end
+  local comm = stat:match("^%d+ %((.*)%)")
+  -- Strip pid and comm (which may contain spaces) before splitting. Fields 3
+  -- and 6 of the remainder are pgrp (stat field 5) and tpgid (stat field 8).
+  local fields = vim.split(stat:match("^.*%)%s+(.*)$") or "", "%s+")
+  return comm, tonumber(fields[3]), tonumber(fields[6])
+end
+
+local function clear_terminal(chan)
+  -- Ctrl+L is clear-screen in bash/zsh/fish line editors: it wipes the screen
+  -- and redraws the prompt instead of erasing the terminal buffer contents.
+  vim.fn.chansend(chan, "\x0c")
+end
+
+map("t", "<C-c>", function()
+  local buf = vim.api.nvim_get_current_buf()
+  local chan = vim.bo[buf].channel
+  if not chan or chan == 0 then
+    return
+  end
+
+  -- A second Ctrl+C must not leave an older timer that clears at the wrong
+  -- time.
+  local previous = clear_timers[buf]
+  if previous then
+    previous:stop()
+    previous:close()
+    clear_timers[buf] = nil
+  end
+
+  local pid = vim.fn.jobpid(chan)
+  local comm, shell_group, foreground_group
+  if pid and pid > 0 then
+    comm, shell_group, foreground_group = terminal_info(pid)
+  end
+
+  if not shell_group or not foreground_group then
+    -- No reliable process data: keep the normal interrupt, but do not clear
+    -- early because we cannot tell whether the job has exited.
+    vim.fn.chansend(chan, "\x03")
+    return
+  end
+
+  -- An interactive shell owns the terminal's foreground group while sitting
+  -- at its prompt. Anything else is a running job, including a command that
+  -- replaced the shell as the terminal's direct job.
+  local is_shell = shells[comm] == true
+  local at_prompt = is_shell and (foreground_group <= 0 or foreground_group == shell_group)
+  if at_prompt then
+    clear_terminal(chan)
+    return
+  end
+
+  vim.fn.chansend(chan, "\x03")
+
+  local timer = vim.uv.new_timer()
+  if not timer then
+    return
+  end
+  local deadline = vim.uv.now() + 3000
+  clear_timers[buf] = timer
+  timer:start(25, 25, vim.schedule_wrap(function()
+    local alive = vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].channel == chan
+    local ready
+
+    if alive then
+      if is_shell then
+        -- The shell regains the foreground group once the child is gone; wait
+        -- for that instead of clearing on a timer while output may still come.
+        local current_pid = vim.fn.jobpid(chan)
+        local current_group
+        if current_pid and current_pid > 0 then
+          _, _, current_group = terminal_info(current_pid)
+        end
+        ready = current_group and (current_group <= 0 or current_group == shell_group)
+      else
+        -- Non-shell terminal jobs have no prompt to return to; just wait for
+        -- the interrupted job to exit before giving up on the clear.
+        ready = vim.fn.jobwait({ chan }, 0)[1] ~= -1
+      end
+    end
+
+    if not alive or ready or vim.uv.now() >= deadline then
+      timer:stop()
+      timer:close()
+      clear_timers[buf] = nil
+      -- A direct terminal job closes its channel on exit, so clearing is only
+      -- possible/meaningful when the shell is still there to redraw its prompt.
+      if ready and is_shell then
+        clear_terminal(chan)
+      end
+    end
+  end))
+end, { desc = "Interrupt foreground job, then clear terminal" })
 
 map("n", "<leader>sv", "<cmd>vsplit<cr>", { desc = "Split window vertically" })
 map("n", "<leader>sh", "<cmd>split<cr>", { desc = "Split window horizontally" })
@@ -161,6 +290,44 @@ map("n", "<leader>e", function()
   end
 end, { desc = "Open Explorer" })
 
+-- Telescope ------------------------------------------------------------------
+-- Load the plugin explicitly before touching telescope.builtin so these keys
+-- work even though Telescope is lazy and has no mapping in its own spec.
+local function telescope(picker)
+  return function()
+    require("lazy").load({ plugins = "telescope.nvim" })
+    require("telescope.builtin")[picker]()
+  end
+end
+
+map("n", "<leader>ff", telescope("find_files"), { desc = "Find Files (Telescope)" })
+map("n", "<leader>fg", telescope("live_grep"), { desc = "Live Grep (Telescope)" })
+map("n", "<leader>fb", telescope("buffers"), { desc = "Find Buffers (Telescope)" })
+map("n", "<leader>fh", telescope("help_tags"), { desc = "Help Tags (Telescope)" })
+map("n", "<leader>fr", telescope("oldfiles"), { desc = "Recent Files (Telescope)" })
+
+-- Harpoon ---------------------------------------------------------------------
+-- A per-project list of pinned files. Loaded on first use like Telescope.
+-- <leader>a and <leader>1-4 avoid the <C-h/j/k/l> window motions above.
+local function harpoon()
+  require("lazy").load({ plugins = "harpoon" })
+  return require("harpoon")
+end
+
+map("n", "<leader>a", function()
+  harpoon():list():add()
+end, { desc = "Harpoon: add current file" })
+
+map("n", "<C-e>", function()
+  harpoon().ui:toggle_quick_menu(harpoon():list())
+end, { desc = "Harpoon: open menu" })
+
+for i = 1, 4 do
+  map("n", "<leader>" .. i, function()
+    harpoon():list():select(i)
+  end, { desc = "Harpoon: jump to file " .. i })
+end
+
 -- Snacks Picker -------------------------------------------------------------
 local function picker(name)
   return function()
@@ -171,12 +338,9 @@ local function picker(name)
   end
 end
 
-map("n", "<leader>ff", picker("files"), { desc = "Find files" })
-map("n", "<leader>fg", picker("grep"), { desc = "Live grep" })
-map("n", "<leader>fb", picker("buffers"), { desc = "Find buffers" })
-map("n", "<leader>fh", picker("help"), { desc = "Help tags" })
-map("n", "<leader>fr", picker("recent"), { desc = "Recent files" })
-map("n", "<C-p>", picker("files"), { desc = "Find files (quick)" })
+-- Ctrl+P is the primary file-finder key; it uses Telescope directly so it
+-- works without touching the Space/leader mappings.
+map("n", "<C-p>", telescope("find_files"), { desc = "Find Files (Telescope, quick)" })
 map("n", "<leader>p", picker("commands"), { desc = "Command palette" })
 map("n", "<leader>ft", function()
   terminal(project_root())

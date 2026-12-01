@@ -11,9 +11,12 @@ return {
       -- otherwise its own registration can overwrite the startup mapping.
       vim.treesitter.language.register("yaml", "yaml.docker-compose")
       vim.treesitter.language.register("json5", "jsonc")
+      -- The C++ grammar also parses C, so both filetypes share one parser.
+      vim.treesitter.language.register("cpp", "c")
 
       require("nvim-treesitter").install({
         "lua",
+        "cpp",
         "javascript",
         "typescript",
         "tsx",
@@ -33,6 +36,8 @@ return {
       vim.api.nvim_create_autocmd("FileType", {
         pattern = {
           "lua",
+          "c",
+          "cpp",
           "javascript",
           "javascriptreact",
           "typescript",
