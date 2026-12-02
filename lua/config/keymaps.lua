@@ -116,13 +116,6 @@ end
 
 -- Files, editing and windows ------------------------------------------------
 map("n", "<leader>w", "<cmd>write<cr>", { desc = "Save file" })
-
-map("n", "<A-j>", "<cmd>execute 'move .+' . v:count1<cr>==", { desc = "Move line down" })
-map("n", "<A-k>", "<cmd>execute 'move .-' . (v:count1 + 1)<cr>==", { desc = "Move line up" })
-map("i", "<A-j>", "<esc><cmd>m .+1<cr>==gi", { desc = "Move line down" })
-map("i", "<A-k>", "<esc><cmd>m .-2<cr>==gi", { desc = "Move line up" })
-map("v", "<A-j>", ":<C-u>execute \"'<,'>move '>+\" . v:count1<cr>gv=gv", { desc = "Move lines down" })
-map("v", "<A-k>", ":<C-u>execute \"'<,'>move '<-\" . (v:count1 + 1)<cr>gv=gv", { desc = "Move lines up" })
 -- Neovim 0.12 binds <C-s> to signature help in insert/select mode by default,
 -- which shows "No available signature" when the cursor isn't inside a call.
 -- Use the familiar Ctrl+S for saving instead (blink.cmp keeps <C-k> for
