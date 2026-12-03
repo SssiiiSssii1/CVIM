@@ -15,6 +15,8 @@ M.servers = {
   { name = "gopls", install = false },
   "rust_analyzer",
   "clangd",
+  "marksman",
+  "yamlls",
 }
 
 local function name(entry)

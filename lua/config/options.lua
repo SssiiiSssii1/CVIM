@@ -21,6 +21,7 @@ vim.opt.hidden = true
 
 vim.opt.ignorecase = true
 vim.opt.smartcase = true
+vim.opt.inccommand = "split"
 
 vim.opt.splitright = true
 vim.opt.splitbelow = true
@@ -54,7 +55,7 @@ vim.g.loaded_gzip = 1
 vim.g.loaded_tarPlugin = 1
 vim.g.loaded_zipPlugin = 1
 vim.g.loaded_tohtml = 1
-vim.g.loaded_perl_provider = 1
-vim.g.loaded_python3_provider = 1
-vim.g.loaded_ruby_provider = 1
-vim.g.loaded_node_provider = 1
+vim.g.loaded_perl_provider = 0
+vim.g.loaded_python3_provider = 0
+vim.g.loaded_ruby_provider = 0
+vim.g.loaded_node_provider = 0

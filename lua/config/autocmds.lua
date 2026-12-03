@@ -51,3 +51,39 @@ vim.treesitter.language.register("yaml", "yaml.docker-compose")
 -- nvim-treesitter has no dedicated JSONC parser; JSON5 handles comments and
 -- trailing commas.
 vim.treesitter.language.register("json5", "jsonc")
+
+-- Briefly highlight text put into a register by yank/delete/change.
+vim.api.nvim_create_autocmd("TextYankPost", {
+  callback = function()
+    vim.hl.on_yank({ timeout = 200 })
+  end,
+})
+
+-- Reopen files where they were last closed. Commit messages are deliberately
+-- excluded so a new commit starts at the top of the message.
+vim.api.nvim_create_autocmd("BufReadPost", {
+  callback = function(args)
+    if vim.bo[args.buf].filetype == "gitcommit" then
+      return
+    end
+    local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
+    local row = mark[1]
+    if row > 0 and row <= vim.api.nvim_buf_line_count(args.buf) then
+      pcall(vim.api.nvim_win_set_cursor, 0, mark)
+    end
+  end,
+})
+
+-- Prose buffers read better with spelling and soft wrapping enabled.
+vim.api.nvim_create_autocmd("FileType", {
+  group = indent_group,
+  pattern = { "markdown", "gitcommit" },
+  callback = function(args)
+    vim.opt_local.spell = true
+    vim.opt_local.wrap = true
+    vim.opt_local.linebreak = true
+    if vim.bo[args.buf].filetype == "gitcommit" then
+      vim.opt_local.colorcolumn = "72"
+    end
+  end,
+})

@@ -158,47 +158,11 @@ return {
       -- leaves Explorer text sitting directly on the terminal background.
       -- Give just the picker windows Cyberdream's own bg_alt panel and use
       -- neutral/semantic palette colors for the text.
-      local function picker_palette()
-        local colors = require("cyberdream.colors")
-        local ok_config, cyberdream = pcall(require, "cyberdream.config")
-        local opts = ok_config and cyberdream.options or {}
-
-        local active = opts.variant or "auto"
-        local palette_name = active
-        if palette_name == "auto" then
-          palette_name = vim.o.background == "light" and "light" or "default"
-        elseif palette_name == "dark" then
-          palette_name = "default"
-        end
-
-        local palette = vim.deepcopy(colors[palette_name] or colors.default)
-
-        local ok_util, util = pcall(require, "cyberdream.util")
-        if ok_util and opts.saturation and util.apply_saturation then
-          palette = util.apply_saturation(palette, opts.saturation)
-        end
-
-        local overrides = opts.colors or {}
-        local general = vim.tbl_deep_extend("keep", {}, overrides)
-        for _, key in ipairs({ "dark", "light", "muted", "auto", "default" }) do
-          general[key] = nil
-        end
-        palette = vim.tbl_deep_extend("force", palette, general)
-
-        -- Mirror Cyberdream's own override lookup: "auto" on a dark background
-        -- and the literal "dark" variant both use the `dark` override when it
-        -- exists, falling back to the legacy `default` key.
-        local lookup = active == "auto" and vim.o.background or active
-        if lookup == "default" or lookup == "dark" then
-          lookup = overrides.dark and "dark" or "default"
-        end
-        palette = vim.tbl_deep_extend("force", palette, overrides[lookup] or {})
-
-        return palette
-      end
-
       local function set_picker_highlights()
-        local p = picker_palette()
+        local p = require("config.palette").get()
+        if not p then
+          return
+        end
         local function set(name, values)
           values.link = ""
           vim.api.nvim_set_hl(0, name, values)

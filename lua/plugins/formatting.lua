@@ -46,7 +46,7 @@ return {
         jsonc = web_formatters,
         graphql = web_formatters,
         html = { "prettier", stop_after_first = true },
-        markdown = { "prettier", stop_after_first = true },
+        markdown = { "prettier", "mdformat", stop_after_first = true },
         yaml = { "prettier", stop_after_first = true },
         toml = { "taplo", stop_after_first = true },
         go = { "gofmt" },
@@ -63,6 +63,7 @@ return {
         stylua = { condition = executable("stylua") },
         shfmt = { condition = executable("shfmt") },
         taplo = { condition = executable("taplo") },
+        mdformat = { condition = executable("mdformat") },
         prettier = {
           condition = function(_, ctx)
             local bin = vim.fs.joinpath(ctx.dirname or vim.fn.getcwd(), "node_modules", ".bin", "prettier")

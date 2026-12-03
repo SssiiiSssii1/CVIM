@@ -1,6 +1,8 @@
 # Local Neovim state and editor cruft
 .DS_Store
 Thumbs.db
+.env*
+!.env.example
 *~
 *.swp
 *.swo

@@ -2,53 +2,13 @@ local M = {}
 
 local augroup = vim.api.nvim_create_augroup("cvim_statusline", { clear = true })
 
-local function palette()
-  local ok_colors, colors = pcall(require, "cyberdream.colors")
-  if not ok_colors then
-    return nil
-  end
-
-  local ok_config, cyberdream = pcall(require, "cyberdream.config")
-  local options = ok_config and cyberdream.options or {}
-
-  local active = options.variant or "auto"
-  local name = active
-  if name == "auto" then
-    name = vim.o.background == "light" and "light" or "default"
-  elseif name == "dark" then
-    name = "default"
-  end
-
-  local p = vim.deepcopy(colors[name] or colors.default)
-
-  local ok_util, util = pcall(require, "cyberdream.util")
-  if ok_util and util.apply_saturation and options.saturation ~= nil then
-    p = util.apply_saturation(p, options.saturation)
-  end
-
-  local overrides = options.colors or {}
-  local general = vim.tbl_deep_extend("keep", {}, overrides)
-  for _, key in ipairs({ "dark", "light", "muted", "auto", "default" }) do
-    general[key] = nil
-  end
-  p = vim.tbl_deep_extend("force", p, general)
-
-  local lookup = active == "auto" and vim.o.background or active
-  if lookup == "default" or lookup == "dark" then
-    lookup = overrides.dark and "dark" or "default"
-  end
-  p = vim.tbl_deep_extend("force", p, overrides[lookup] or {})
-
-  return p
-end
-
 local function hi(name, opts)
   opts.link = ""
   vim.api.nvim_set_hl(0, name, opts)
 end
 
 function M.apply_highlights()
-  local p = palette()
+  local p = require("config.palette").get()
   if not p then
     hi("StatusLine", { bg = "NONE" })
     hi("StatusLineNC", { bg = "NONE" })

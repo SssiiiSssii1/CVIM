@@ -10,6 +10,8 @@ M.groups = {
   ["<leader>h"] = "Hunks",
   ["<leader>c"] = "Code",
   ["<leader>r"] = "Refactor / Run",
+  ["<leader>u"] = "UI",
+  ["<leader>w"] = "Window",
   ["<leader>x"] = "Trouble",
 }
 
@@ -115,12 +117,15 @@ local function window_nav(direction)
 end
 
 -- Files, editing and windows ------------------------------------------------
-map("n", "<leader>w", "<cmd>write<cr>", { desc = "Save file" })
 -- Neovim 0.12 binds <C-s> to signature help in insert/select mode by default,
 -- which shows "No available signature" when the cursor isn't inside a call.
 -- Use the familiar Ctrl+S for saving instead (blink.cmp keeps <C-k> for
--- signature help).
-map({ "n", "i", "s" }, "<C-s>", "<cmd>write<cr>", { desc = "Save file" })
+-- signature help). Saving from insert/select mode also returns to normal mode;
+-- <C-\><C-n> leaves insert unconditionally, so an open completion menu cannot
+-- swallow the exit the way a plain <Esc> can.
+map("n", "<C-s>", "<cmd>write<cr>", { desc = "Save file" })
+map("i", "<C-s>", "<C-\\><C-n><cmd>write<cr>", { desc = "Save file and return to normal mode" })
+map("s", "<C-s>", "<esc><cmd>write<cr>", { desc = "Save file and return to normal mode" })
 map("n", "<leader>q", "<cmd>quit<cr>", { desc = "Close window" })
 map("n", "<Esc>", "<cmd>nohlsearch<cr>", { desc = "Clear search highlight" })
 
@@ -265,8 +270,10 @@ map("t", "<C-c>", function()
   end))
 end, { desc = "Interrupt foreground job, then clear terminal" })
 
-map("n", "<leader>sv", "<cmd>vsplit<cr>", { desc = "Split window vertically" })
-map("n", "<leader>sh", "<cmd>split<cr>", { desc = "Split window horizontally" })
+map("n", "<leader>wv", "<cmd>vsplit<cr>", { desc = "Split window vertically" })
+map("n", "<leader>wh", "<cmd>split<cr>", { desc = "Split window horizontally" })
+map("n", "<leader>wd", "<cmd>close<cr>", { desc = "Close window" })
+map("n", "<leader>wo", "<cmd>only<cr>", { desc = "Close other windows" })
 
 map("n", "<C-h>", window_nav("h"), { desc = "Window left / focus Explorer" })
 map("n", "<C-j>", window_nav("j"), { desc = "Window down / Explorer list" })
@@ -279,9 +286,42 @@ map("n", "<leader>bd", "<cmd>bdelete<cr>", { desc = "Close buffer" })
 
 map("n", "n", "nzzzv", { desc = "Next search result" })
 map("n", "N", "Nzzzv", { desc = "Previous search result" })
+map({ "n", "x" }, "<C-d>", "<C-d>zz", { desc = "Scroll down (centered)" })
+map({ "n", "x" }, "<C-u>", "<C-u>zz", { desc = "Scroll up (centered)" })
+
+-- Code -----------------------------------------------------------------------
+map("n", "<leader>cf", function()
+  require("lazy").load({ plugins = "conform.nvim" })
+  require("conform").format({ async = true, lsp_format = "fallback" })
+end, { desc = "Format buffer" })
+
+map("n", "[d", function()
+  vim.diagnostic.jump({ count = -1 })
+end, { desc = "Previous diagnostic" })
+map("n", "]d", function()
+  vim.diagnostic.jump({ count = 1 })
+end, { desc = "Next diagnostic" })
+map("n", "<leader>cd", vim.diagnostic.open_float, { desc = "Line diagnostics" })
+map("n", "<leader>cD", function()
+  vim.diagnostic.setqflist()
+end, { desc = "All diagnostics" })
+
+map("n", "<leader>uh", function()
+  vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled({ bufnr = 0 }), { bufnr = 0 })
+end, { desc = "Toggle inlay hints" })
 
 map("x", ">", ">gv", { desc = "Indent right" })
 map("x", "<", "<gv", { desc = "Indent left" })
+
+-- Alt+J / Alt+K move the current line (or the selection) down / up. This is
+-- LazyVim's default behaviour, but this config never defined it, so <M-j> and
+-- <M-k> were unbound. Keep the maps in normal, insert and visual mode.
+map("n", "<M-j>", "<cmd>m .+1<cr>==", { desc = "Move line down" })
+map("n", "<M-k>", "<cmd>m .-2<cr>==", { desc = "Move line up" })
+map("i", "<M-j>", "<esc><cmd>m .+1<cr>==gi", { desc = "Move line down" })
+map("i", "<M-k>", "<esc><cmd>m .-2<cr>==gi", { desc = "Move line up" })
+map("x", "<M-j>", ":m '>+1<cr>gv=gv", { desc = "Move selection down" })
+map("x", "<M-k>", ":m '<-2<cr>gv=gv", { desc = "Move selection up" })
 
 map("n", "<leader>e", function()
   local s = snacks()

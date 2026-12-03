@@ -1,4 +1,3 @@
-
 return {
   {
     "neovim/nvim-lspconfig",
@@ -62,6 +61,28 @@ return {
         },
       })
 
+      -- Compose files are detected in lua/config/autocmds.lua and set to
+      -- yaml.docker-compose. Associate the Compose spec schema so the server
+      -- validates service keys instead of only generic YAML syntax.
+      vim.lsp.config("yamlls", {
+        settings = {
+          yaml = {
+            schemaStore = {
+              enable = true,
+              url = "https://www.schemastore.org/api/json/catalog.json",
+            },
+            schemas = {
+              ["https://raw.githubusercontent.com/compose-spec/compose-spec/master/schema/compose-spec.json"] = {
+                "docker-compose*.yml",
+                "docker-compose*.yaml",
+                "compose*.yml",
+                "compose*.yaml",
+              },
+            },
+          },
+        },
+      })
+
       -- Mason's gopls package currently requires Go >= 1.27, but this
       -- system has Go 1.26. Use the gopls already installed via `go install`.
       local gopls = vim.fn.expand("~/go/bin/gopls")
@@ -85,9 +106,13 @@ return {
           end
 
           map("gd", vim.lsp.buf.definition, "Go to definition")
+          map("gD", vim.lsp.buf.declaration, "Go to declaration")
+          map("gI", vim.lsp.buf.implementation, "Go to implementation")
+          map("gy", vim.lsp.buf.type_definition, "Go to type definition")
           map("gr", vim.lsp.buf.references, "Find references")
           map("K", vim.lsp.buf.hover, "Hover documentation")
           map("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
+          map("<leader>cr", vim.lsp.buf.rename, "Rename symbol")
           map("<leader>ca", vim.lsp.buf.code_action, "Code action")
         end,
       })
