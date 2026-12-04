@@ -9,7 +9,8 @@ My Neovim config, written in Lua. I built it for the way I actually work: web, G
 - Plugins load lazily with `lazy.nvim`
 - LSP for Lua, TypeScript, Go, Rust, C/C++, Markdown, and YAML
 - Format on save with `conform.nvim` and Mason-managed formatters
-- Treesitter text objects, TODO search, and lightweight pair/surround helpers
+- Treesitter text objects, sticky function context, rainbow delimiters, TODO search, and lightweight pair/surround helpers
+- Project-wide search/replace, live-preview rename, and saved editor sessions
 - A clean cyberdream theme with a small statusline and a clock
 - A built-in C++ workflow for competitive programming, no plugin needed
 

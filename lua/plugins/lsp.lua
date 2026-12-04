@@ -111,8 +111,7 @@ return {
           map("gy", vim.lsp.buf.type_definition, "Go to type definition")
           map("gr", vim.lsp.buf.references, "Find references")
           map("K", vim.lsp.buf.hover, "Hover documentation")
-          map("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
-          map("<leader>cr", vim.lsp.buf.rename, "Rename symbol")
+          -- <leader>cr and <leader>rn are provided by inc-rename.nvim.
           map("<leader>ca", vim.lsp.buf.code_action, "Code action")
         end,
       })
