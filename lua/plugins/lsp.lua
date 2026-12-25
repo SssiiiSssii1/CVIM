@@ -23,12 +23,8 @@ return {
         },
       })
 
-      -- Single TypeScript server. These are the ts_ls equivalents of the CVIM
-      -- vtsls preferences: prefer path aliases, include package.json sources in
-      -- auto-imports, keep alias-style renames, and offer module exports as
-      -- completion items. The js/ts key mirrors VS Code's inferred-project
-      -- setting so legacy NestJS/TypeORM decorators do not produce false errors
-      -- in files outside a tsconfig.
+      -- Prefer path aliases and package.json auto-imports; keep legacy
+      -- decorators working in files outside a tsconfig.
       vim.lsp.config("ts_ls", {
         settings = {
           typescript = {
@@ -61,9 +57,7 @@ return {
         },
       })
 
-      -- Compose files are detected in lua/config/autocmds.lua and set to
-      -- yaml.docker-compose. Associate the Compose spec schema so the server
-      -- validates service keys instead of only generic YAML syntax.
+      -- Compose schema for the yaml.docker-compose filetype set in autocmds.lua.
       vim.lsp.config("yamlls", {
         settings = {
           yaml = {
@@ -83,8 +77,7 @@ return {
         },
       })
 
-      -- Mason's gopls package currently requires Go >= 1.27, but this
-      -- system has Go 1.26. Use the gopls already installed via `go install`.
+      -- Use the gopls from `go install`; Mason's package needs Go >= 1.27.
       local gopls = vim.fn.expand("~/go/bin/gopls")
       if vim.fn.executable(gopls) == 1 then
         vim.lsp.config("gopls", {
@@ -92,11 +85,10 @@ return {
         })
       end
 
-      -- Enable every server from the shared list. mason-lspconfig.nvim also
-      -- enables any additional server installed through Mason (:LspInstall).
       vim.lsp.enable(servers.names())
 
       vim.api.nvim_create_autocmd("LspAttach", {
+        group = vim.api.nvim_create_augroup("cvim_lsp_attach", { clear = true }),
         callback = function(args)
           local map = function(key, action, desc)
             vim.keymap.set("n", key, action, {
@@ -111,7 +103,6 @@ return {
           map("gy", vim.lsp.buf.type_definition, "Go to type definition")
           map("gr", vim.lsp.buf.references, "Find references")
           map("K", vim.lsp.buf.hover, "Hover documentation")
-          -- <leader>cr and <leader>rn are provided by inc-rename.nvim.
           map("<leader>ca", vim.lsp.buf.code_action, "Code action")
         end,
       })
@@ -126,16 +117,13 @@ return {
       "mason-org/mason.nvim",
     },
     opts = {
-      -- One list drives both installation and enablement. automatic_enable
-      -- also enables anything installed later with :LspInstall.
       ensure_installed = require("config.lsp").mason_install_names(),
       automatic_enable = true,
     },
   },
   {
     "mason-org/mason.nvim",
-    -- Load at startup so Mason prepends its bin directory to PATH before
-    -- vim.lsp.enable() tries to start the servers it installed.
+    -- Load at startup so Mason's bin dir is on PATH before vim.lsp.enable().
     lazy = false,
     opts = {},
   },

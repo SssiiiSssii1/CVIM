@@ -35,8 +35,7 @@ return {
             win = {
               input = {
                 keys = {
-                  -- Move between the Explorer input and its list. Other pickers
-                  -- keep Snacks' default <C-j>/<C-k> list navigation.
+                  -- Explorer only: <C-j>/<C-k> move between input and list.
                   ["<C-j>"] = "focus_list",
                   ["<C-k>"] = "focus_input",
                 },
@@ -65,7 +64,6 @@ return {
             "█▄█ ▄ █▄▄█▄▄█ █ ▄▄█ █ ▄ █ █▄█▄█ █",
             "    █▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄█ █▄█▄▄▄█    ",
           }, "\n"),
-          -- CVIM's compact key list, minus the LazyVim-only Beginner Guide.
           keys = {
             { icon = " ", key = "f", desc = "Find File", action = ":lua Snacks.dashboard.pick('files')" },
             { icon = " ", key = "g", desc = "Find Text", action = ":lua Snacks.dashboard.pick('live_grep')" },
@@ -125,12 +123,8 @@ return {
     config = function(_, opts)
       require("snacks").setup(opts)
 
-      -- Snacks normally enters terminal mode on BufEnter, but other plugins
-      -- (explorer, picker, statusline refresh) can also trigger buffer changes
-      -- and leave a freshly opened terminal in Normal mode, where every
-      -- keystroke is interpreted as a Vim command instead of reaching the
-      -- shell. Re-assert terminal mode for interactive terminals only:
-      -- command terminals such as :CPRun keep Normal mode for reading output.
+      -- Interactive terminals can end up in Normal mode after other buffer
+      -- changes; re-enter insert. Command terminals (:CPRun) stay Normal.
       vim.api.nvim_create_autocmd("BufEnter", {
         group = vim.api.nvim_create_augroup("snacks_terminal_insert", { clear = true }),
         callback = function(args)
@@ -153,11 +147,8 @@ return {
         end,
       })
 
-      -- Snacks Explorer is a picker, so it uses the SnacksPicker* groups.
-      -- Cyberdream's transparent mode removes every float background, which
-      -- leaves Explorer text sitting directly on the terminal background.
-      -- Give just the picker windows Cyberdream's own bg_alt panel and use
-      -- neutral/semantic palette colors for the text.
+      -- Transparent floats lose their background; give picker windows bg_alt
+      -- and palette colors. The Explorer uses these SnacksPicker* groups.
       local function set_picker_highlights()
         local p = require("config.palette").get()
         if not p then
@@ -185,9 +176,7 @@ return {
         set("SnacksPickerDir", { fg = p.grey })
         set("SnacksPickerIconFile", { fg = p.blue })
 
-        -- Snacks defines these as lazy default links, so reading them here
-        -- returns no foreground. Pick explicit Cyberdream semantic colors so
-        -- the panel background does not flatten every Git marker to white.
+        -- Default links have no fg; set explicit colors so git markers stay visible.
         for name, color in pairs({
           SnacksPickerGitStatus = p.cyan,
           SnacksPickerGitStatusAdded = p.green,

@@ -1,6 +1,3 @@
--- Keep the surrounding function/class header visible while scrolling.
--- The plugin needs the parsers already installed by nvim-treesitter.
-
 return {
   {
     "nvim-treesitter/nvim-treesitter-context",

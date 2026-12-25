@@ -1,6 +1,4 @@
--- Save and restore editor sessions with mini.sessions. Sessions are global by
--- default (stored under stdpath("data")/session) so they do not litter repos.
-
+-- Sessions are global (stdpath("data")/session).
 return {
   {
     "nvim-mini/mini.sessions",

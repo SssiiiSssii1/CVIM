@@ -1,42 +1,56 @@
--- Filetype-specific indentation. Go uses tabs; C/C++/Rust use four spaces.
-local indent_group = vim.api.nvim_create_augroup("filetype_indent", { clear = true })
+-- Named groups clear on reload.
+local function augroup(name)
+  return vim.api.nvim_create_augroup("cvim_" .. name, { clear = true })
+end
 
--- colorcolumn is window-local, so it must be reset when the window changes
--- to a different filetype instead of lingering from a previous C++ buffer.
-vim.api.nvim_create_autocmd("FileType", {
-  group = indent_group,
+local filetype_group = augroup("filetype")
+
+-- colorcolumn is window-local; refresh it on buffer switches too.
+local function update_colorcolumn(buf)
+  local ft = vim.bo[buf].filetype
+  if ft == "gitcommit" then
+    vim.wo.colorcolumn = "72"
+  elseif ft == "c" or ft == "cpp" or ft == "rust" then
+    vim.wo.colorcolumn = "120"
+  else
+    vim.wo.colorcolumn = ""
+  end
+end
+
+vim.api.nvim_create_autocmd({ "FileType", "BufWinEnter" }, {
+  group = filetype_group,
   pattern = "*",
   callback = function(args)
-    local long_lines = vim.tbl_contains({ "c", "cpp", "rust" }, vim.bo[args.buf].filetype)
-    vim.wo.colorcolumn = long_lines and "120" or ""
+    update_colorcolumn(args.buf)
   end,
 })
 
+local function set_indent(buf, expandtab)
+  vim.bo[buf].expandtab = expandtab
+  vim.bo[buf].shiftwidth = 4
+  vim.bo[buf].tabstop = 4
+  vim.bo[buf].softtabstop = 4
+end
+
 vim.api.nvim_create_autocmd("FileType", {
-  group = indent_group,
+  group = filetype_group,
   pattern = { "go", "gomod", "gowork", "gotmpl" },
-  callback = function()
-    vim.bo.expandtab = false
-    vim.bo.shiftwidth = 4
-    vim.bo.tabstop = 4
-    vim.bo.softtabstop = 4
+  callback = function(args)
+    set_indent(args.buf, false)
   end,
 })
 
 vim.api.nvim_create_autocmd("FileType", {
-  group = indent_group,
+  group = filetype_group,
   pattern = { "c", "cpp", "rust" },
-  callback = function()
-    vim.bo.expandtab = true
-    vim.bo.shiftwidth = 4
-    vim.bo.tabstop = 4
-    vim.bo.softtabstop = 4
+  callback = function(args)
+    set_indent(args.buf, true)
   end,
 })
 
--- Docker Compose files are YAML, but the Compose language server only starts
--- for the yaml.docker-compose filetype.
+-- Compose files need the yaml.docker-compose filetype for yamlls.
 vim.api.nvim_create_autocmd("FileType", {
+  group = augroup("docker_compose"),
   pattern = "yaml",
   callback = function(args)
     local name = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(args.buf), ":t")
@@ -48,24 +62,25 @@ vim.api.nvim_create_autocmd("FileType", {
 
 vim.treesitter.language.register("yaml", "yaml.docker-compose")
 
--- nvim-treesitter has no dedicated JSONC parser; JSON5 handles comments and
--- trailing commas.
+-- JSON5 parser handles JSONC comments and trailing commas.
 vim.treesitter.language.register("json5", "jsonc")
 
--- Briefly highlight text put into a register by yank/delete/change.
 vim.api.nvim_create_autocmd("TextYankPost", {
+  group = augroup("yank_highlight"),
   callback = function()
     vim.hl.on_yank({ timeout = 200 })
   end,
 })
 
--- Reopen files where they were last closed. Commit messages are deliberately
--- excluded so a new commit starts at the top of the message.
+-- Restore the last cursor position on first read only; reloads keep the cursor
+-- where the user left it. Commit messages are skipped on purpose.
 vim.api.nvim_create_autocmd("BufReadPost", {
+  group = augroup("last_cursor"),
   callback = function(args)
-    if vim.bo[args.buf].filetype == "gitcommit" then
+    if vim.bo[args.buf].filetype == "gitcommit" or vim.b[args.buf].last_cursor_restored then
       return
     end
+    vim.b[args.buf].last_cursor_restored = true
     local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
     local row = mark[1]
     if row > 0 and row <= vim.api.nvim_buf_line_count(args.buf) then
@@ -74,16 +89,31 @@ vim.api.nvim_create_autocmd("BufReadPost", {
   end,
 })
 
--- Prose buffers read better with spelling and soft wrapping enabled.
 vim.api.nvim_create_autocmd("FileType", {
-  group = indent_group,
+  group = filetype_group,
   pattern = { "markdown", "gitcommit" },
-  callback = function(args)
+  callback = function()
     vim.opt_local.spell = true
     vim.opt_local.wrap = true
     vim.opt_local.linebreak = true
-    if vim.bo[args.buf].filetype == "gitcommit" then
-      vim.opt_local.colorcolumn = "72"
+  end,
+})
+
+-- Pick up files changed outside Neovim.
+vim.api.nvim_create_autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
+  group = augroup("checktime"),
+  callback = function()
+    if vim.o.buftype ~= "nofile" then
+      vim.cmd("checktime")
     end
+  end,
+})
+
+vim.api.nvim_create_autocmd("VimResized", {
+  group = augroup("resize_splits"),
+  callback = function()
+    local current_tab = vim.fn.tabpagenr()
+    vim.cmd("tabdo wincmd =")
+    vim.cmd("tabnext " .. current_tab)
   end,
 })

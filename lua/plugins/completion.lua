@@ -8,9 +8,7 @@ return {
     opts = {
       keymap = {
         preset = "default",
-        -- The default preset has no <CR> mapping, and uses <Tab> only for
-        -- snippet navigation. Accept the highlighted item, or the first one
-        -- when nothing is highlighted (preselect = false), instead.
+        -- <CR> accepts the item/completion; <Tab> accepts snippets first.
         ["<CR>"] = { "select_and_accept", "fallback" },
         ["<Tab>"] = {
           function(cmp)

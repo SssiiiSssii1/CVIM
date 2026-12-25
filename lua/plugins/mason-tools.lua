@@ -1,6 +1,4 @@
--- Formatters and other CLI tools that Mason should keep installed.
--- mason-lspconfig only manages language servers, so tools used by conform.nvim
--- need to be declared here to make formatting work on a fresh machine.
+-- CLI tools installed through Mason for conform.nvim.
 
 return {
   {

@@ -1,7 +1,4 @@
--- Project-wide search and replace with a live preview.
--- The <leader>s prefix already belongs to Flash, so replace lives under
--- <leader>R to keep Flash immediate instead of waiting on timeoutlen.
--- grug-far defers every require, making `cmd` and `keys` real lazy triggers.
+-- <leader>R for replace; <leader>s belongs to Flash.
 
 return {
   {

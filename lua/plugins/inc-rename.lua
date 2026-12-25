@@ -1,6 +1,3 @@
--- LSP rename with live in-buffer preview. The command itself is a lazy-load
--- trigger, and the key loads the plugin before invoking it.
-
 local function rename()
   local word = vim.fn.expand("<cword>")
   if word == "" then

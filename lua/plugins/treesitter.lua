@@ -7,11 +7,9 @@ return {
     config = function()
       require("nvim-treesitter").setup()
 
-      -- Keep CVIM's filetype-to-parser aliases after nvim-treesitter loads;
-      -- otherwise its own registration can overwrite the startup mapping.
+      -- Re-register aliases after nvim-treesitter setup, which overwrites them.
       vim.treesitter.language.register("yaml", "yaml.docker-compose")
       vim.treesitter.language.register("json5", "jsonc")
-      -- The C++ grammar also parses C, so both filetypes share one parser.
       vim.treesitter.language.register("cpp", "c")
 
       require("nvim-treesitter").install({
@@ -34,6 +32,7 @@ return {
       })
 
       vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("cvim_treesitter", { clear = true }),
         pattern = {
           "lua",
           "c",

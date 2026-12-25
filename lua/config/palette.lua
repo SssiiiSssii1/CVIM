@@ -1,9 +1,4 @@
--- Single source of truth for the Cyberdream palette.
---
--- The colorscheme, statusline and picker highlights all need the same colors,
--- including the variant/saturation/override handling. Resolve it in one place
--- so a theme change cannot make one component disagree with the others.
-
+-- Resolve the active Cyberdream palette.
 local M = {}
 
 ---@return table<string, string>|nil palette Resolved palette, or nil before Cyberdream is available.
@@ -38,9 +33,7 @@ function M.get()
   end
   palette = vim.tbl_deep_extend("force", palette, general)
 
-  -- Mirror Cyberdream's own override lookup: "auto" on a dark background and
-  -- the literal "dark" variant both use the `dark` override when it exists,
-  -- falling back to the legacy `default` key.
+  -- Match Cyberdream's override lookup: "dark" falls back to "default".
   local lookup = active == "auto" and vim.o.background or active
   if lookup == "default" or lookup == "dark" then
     lookup = overrides.dark and "dark" or "default"

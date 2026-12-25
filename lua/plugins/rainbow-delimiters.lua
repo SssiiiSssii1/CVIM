@@ -1,7 +1,3 @@
--- Alternate colors for nested delimiters. The default highlight groups are
--- theme-agnostic, so point them at Cyberdream's palette and refresh on
--- ColorScheme to survive theme changes.
-
 return {
   {
     "HiPhish/rainbow-delimiters.nvim",

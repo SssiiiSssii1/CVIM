@@ -1,6 +1,4 @@
--- Editing helpers. Global keymaps live in lua/config/keymaps.lua; these specs
--- only configure the plugins and deliberately disable Flash's default s/S keys
--- so native Vim substitute/change commands are preserved.
+-- Flash's default s/S mappings are disabled; native substitute/change stay available.
 
 return {
   {
@@ -9,7 +7,7 @@ return {
     opts = {},
   },
   {
-    -- Use a gs prefix so native `s` (substitute) stays immediate.
+    -- gs prefix keeps native s available.
     "nvim-mini/mini.surround",
     event = { "BufReadPost", "BufNewFile" },
     opts = {

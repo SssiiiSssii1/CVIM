@@ -1,7 +1,4 @@
--- Treesitter textobjects: select and move by syntax under the cursor.
--- The `main` branch uses explicit keymaps instead of a `keymaps` table.
--- Function motions use ]f/[f and ]F/[F so they do not collide with the
--- Git hunk mappings ([c/]c) configured in lua/config/keymaps.lua.
+-- Function motions avoid the git hunk ]c/[c mappings.
 
 local map = vim.keymap.set
 

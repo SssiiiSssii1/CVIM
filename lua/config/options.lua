@@ -6,7 +6,6 @@ vim.opt.relativenumber = true
 vim.opt.cursorline = true
 vim.opt.signcolumn = "yes"
 
--- Show diagnostic messages on the line as well as in the gutter.
 vim.diagnostic.config({ virtual_text = true })
 
 vim.opt.scrolloff = 8
@@ -38,19 +37,15 @@ vim.opt.timeoutlen = 300
 vim.opt.confirm = true
 vim.opt.wrap = false
 
--- Keep enough history for Snacks recent files and normal editing, but do not
--- persist temporary or private paths.
+-- Skip temp and private paths in history.
 vim.opt.shada = "!,'200,<50,s10,h,r/tmp/,r/private/"
 
--- Nerd Font glyphs should occupy a single cell, and floating windows should
--- use a consistent rounded border.
 vim.opt.ambiwidth = "single"
 vim.opt.winborder = "rounded"
 
--- Empty lines should not be filled with "~" markers.
 vim.opt.fillchars:append({ eob = " " })
 
--- Quiet startup/checkhealth by disabling providers this config does not use.
+-- Disable unused providers.
 vim.g.loaded_gzip = 1
 vim.g.loaded_tarPlugin = 1
 vim.g.loaded_zipPlugin = 1

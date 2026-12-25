@@ -1,16 +1,5 @@
--- Lightweight C++ competitive-programming workflow.
---
--- This is deliberately not a plugin. It adds five commands and a handful of
--- buffer-local keymaps only for C++ buffers, so the normal IDE workflow is
--- untouched.
---
---   :CPNew [name]  create a new solution (default: main.cpp)
---   :CPInit        create input.txt and expected.txt next to the solution
---   :CPBuild       compile the current file with g++
---   :CPRun         compile and run in a terminal (uses input.txt if present)
---   :CPTest        run against input.txt and compare with expected.txt
---
--- Binaries are written to .cp-build/ next to the source file.
+-- C++ competitive programming commands: :CPNew, :CPInit, :CPBuild, :CPRun,
+-- :CPTest. Binaries go to .cp-build/ next to the source.
 
 local M = {}
 
@@ -41,8 +30,7 @@ end
 local function open_terminal(cmd, cwd)
   local ok, snacks = pcall(require, "snacks")
   if ok and snacks.terminal then
-    -- interactive = false keeps the terminal open after the program exits and
-    -- avoids dropping the user into insert mode just to read the output.
+    -- Keep the terminal open after exit without entering insert mode.
     snacks.terminal({ "bash", "-lc", cmd }, { cwd = cwd, interactive = false })
     return
   end
@@ -267,6 +255,7 @@ function M.setup()
   vim.api.nvim_create_user_command("CPTest", M.test, { desc = "CP: run against input.txt and expected.txt" })
 
   vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("cvim_competitive", { clear = true }),
     pattern = "cpp",
     callback = function(args)
       local function map(lhs, rhs, desc)

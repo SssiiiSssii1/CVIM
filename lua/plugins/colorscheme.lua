@@ -9,9 +9,7 @@ local function apply_gutter_highlights()
     return
   end
 
-  -- Transparent terminals remove the normal background, so Cyberdream's very
-  -- dark default line numbers disappear. Use brighter palette colors while
-  -- keeping the gutter transparent like the rest of the theme.
+  -- Brighter gutter colors: default line numbers are too dark on transparent terminals.
   for _, name in ipairs({ "LineNr", "LineNrAbove", "LineNrBelow", "SignColumn", "FoldColumn" }) do
     set_hl(name, { fg = p.grey, bg = "NONE" })
   end

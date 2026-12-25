@@ -18,8 +18,6 @@ function M.apply_highlights()
     return
   end
 
-  -- Keep the bar minimal and transparent. The clock is rendered as standalone
-  -- text on the far right (no background block) with a subtle accent color.
   hi("StatusLine", { fg = p.fg, bg = "NONE" })
   hi("StatusLineNC", { fg = p.grey, bg = "NONE" })
   hi("CvimStatusLineFile", { fg = p.fg, bg = "NONE" })
@@ -36,7 +34,6 @@ local function filetype_label()
 end
 
 function M.clock()
-  -- os.date uses the system's local timezone.
   return "󰥔 " .. os.date("%I:%M %p")
 end
 
@@ -76,8 +73,7 @@ function M.setup()
     callback = M.apply_highlights,
   })
 
-  -- Keep the statusline (and clock) visible even on special UIs like the
-  -- Snacks dashboard, which may override statusline options.
+  -- Keep the statusline visible on UIs like the Snacks dashboard.
   vim.api.nvim_create_autocmd({ "VimEnter", "BufWinEnter", "FileType", "WinEnter" }, {
     group = augroup,
     callback = apply,

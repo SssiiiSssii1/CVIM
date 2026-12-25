@@ -1,14 +1,12 @@
--- Formatting: conform.nvim is the only formatter.
--- It runs format-on-save with LSP formatting only as a fallback, so a file is
--- never formatted by both conform and an LSP server on the same save.
+-- conform.nvim handles formatting; LSP formatting is only a fallback.
+
+local function mason_bin(name)
+  return vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin", name)
+end
 
 local function executable(name)
   return function()
-    if vim.fn.exepath(name) ~= "" then
-      return true
-    end
-    local mason = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin", name)
-    return vim.fn.executable(mason) == 1
+    return vim.fn.exepath(name) ~= "" or vim.fn.executable(mason_bin(name)) == 1
   end
 end
 
@@ -16,7 +14,7 @@ local function clang_format_command()
   if vim.fn.exepath("clang-format") ~= "" then
     return "clang-format"
   end
-  local mason = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin", "clang-format")
+  local mason = mason_bin("clang-format")
   if vim.fn.executable(mason) == 1 then
     return mason
   end
@@ -69,7 +67,7 @@ return {
             local bin = vim.fs.joinpath(ctx.dirname or vim.fn.getcwd(), "node_modules", ".bin", "prettier")
             return vim.fn.executable(bin) == 1
               or vim.fn.exepath("prettier") ~= ""
-              or vim.fn.executable(vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin", "prettier")) == 1
+              or vim.fn.executable(mason_bin("prettier")) == 1
           end,
         },
         ["biome-check"] = {
@@ -87,7 +85,7 @@ return {
             local bin = vim.fs.joinpath(ctx.dirname or vim.fn.getcwd(), "node_modules", ".bin", "biome")
             return vim.fn.executable(bin) == 1
               or vim.fn.exepath("biome") ~= ""
-              or vim.fn.executable(vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin", "biome")) == 1
+              or vim.fn.executable(mason_bin("biome")) == 1
           end,
         },
         ["clang-format"] = {
@@ -102,7 +100,7 @@ return {
           end,
           condition = function()
             return vim.fn.exepath("clang-format") ~= ""
-              or vim.fn.executable(vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin", "clang-format")) == 1
+              or vim.fn.executable(mason_bin("clang-format")) == 1
           end,
         },
       },
